@@ -325,7 +325,7 @@ app.post('/api/admin/g/:gid/delete', admin(async (req, res) => {
 }));
 
 // ---------- pages ----------
-const pub = path.join(__dirname, 'public');
+const pub = __dirname;
 app.get('/', (req, res) => res.redirect('/g/team'));
 app.get('/g/:gid', (req, res) => res.sendFile(path.join(pub, 'app.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(pub, 'admin.html')));
