@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organiser · Secret Santa</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--red:#a3122a;--pine:#0f4d3a;--gold:#f2b632;--bg:light-dark(#fbf7f4,#160c0e);--card:light-dark(#fff,#24161a);--ink:light-dark(#22161a,#f6ecee);--mute:light-dark(#6d5a5f,#c4b0b5);--line:light-dark(#ead9dc,#3e2a30);--soft:light-dark(#f6e8ea,#2e1c21)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;line-height:1.1;margin:0}
+h2{font-size:26px;margin-bottom:10px}h3{font-size:20px;margin:24px 0 8px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+button,input,select,textarea{font:inherit;font-size:16px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+button{min-height:44px;padding:8px 18px;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.pine{background:var(--pine)}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:20px}
+.mute{color:var(--mute)}.small{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hide{display:none!important}
+header{background:var(--red);color:#fff;padding:26px 0}
+header h1{font-size:clamp(28px,5vw,42px)}
+header a{color:#fff}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:600px){.two{grid-template-columns:1fr}}
+.x{min-height:36px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.gl{display:grid;gap:8px}
+.gl div,.ex{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--soft)}
+.gl div.on{outline:2px solid var(--red)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+.ok{color:var(--pine);font-weight:700}
+.msg{min-height:1.4em}
+.link{font-family:ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.pairs div{padding:10px 14px;border-radius:12px;background:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="wrap row" style="justify-content:space-between"><h1>Organiser dashboard</h1><a href="/" class="small">Back to the Secret Santa</a></div></header>
+<main class="wrap" style="padding-bottom:60px">
+
+<section class="card" id="login">
+  <h2>Sign in</h2>
+  <p class="mute">Use the organiser password you chose when setting up the site on Render.</p>
+  <form id="loginForm" class="row"><input id="pw" type="password" autocomplete="current-password" placeholder="Organiser password" style="flex:1 1 240px" aria-label="Organiser password"><button>Sign in</button></form>
+  <p id="loginMsg" class="small msg" role="alert"></p>
+</section>
+
+<div id="dash" class="hide">
+  <section class="card">
+    <h2>Groups</h2>
+    <p class="mute small">Each group has its own link, names and draw.</p>
+    <div class="gl" id="groups"></div>
+    <form id="newGroup" class="row" style="margin-top:12px"><input id="ngName" maxlength="60" placeholder="New group name, e.g. Finance team" style="flex:1 1 220px" aria-label="New group name"><button class="pine">Create group</button></form>
+    <p id="gMsg" class="small msg" role="status"></p>
+  </section>
+
+  <div id="gView" class="hide">
+    <section class="card">
+      <h2 id="gTitle"></h2>
+      <p class="small" style="margin:0">Group link: <span class="link" id="gLink"></span></p>
+
+      <h3>Progress</h3>
+      <div class="scroll"><table><thead><tr><th>Name</th><th>Joined</th><th>Wishlist</th><th>Drawn</th><th></th></tr></thead><tbody id="prog"></tbody></table></div>
+      <form id="addForm" class="row" style="margin-top:12px"><input id="addName" maxlength="40" placeholder="Add a participant" style="flex:1 1 200px" aria-label="New participant name"><button class="pine">Add</button></form>
+      <p id="pMsg" class="small msg" role="status"></p>
+
+      <h3>Invite everyone</h3>
+      <textarea id="invite" readonly aria-label="Invitation message"></textarea>
+      <div class="row" style="margin-top:8px"><button class="x" id="copyInvite">Copy invite</button><a id="waInvite" target="_blank" rel="noopener" class="small">Share on WhatsApp</a><span id="copyMsg" class="small mute"></span></div>
+    </section>
+
+    <section class="card">
+      <h2>Details</h2>
+      <form id="setForm">
+        <label for="fName">Event name</label><input id="fName" maxlength="60">
+        <div class="two">
+          <div><label for="fBudget">Budget</label><input id="fBudget" maxlength="30" placeholder="₹1,000"></div>
+          <div><label for="fDate">Exchange date</label><input id="fDate" type="date"></div>
+        </div>
+        <label for="fNote">Note for everyone</label><input id="fNote" maxlength="200">
+        <label for="fVis">Wishlists visible to</label><select id="fVis"><option value="all">Everyone in the group</option><option value="match">Only each person's Santa</option></select>
+        <div class="row" style="margin-top:12px"><button class="pine">Save details</button><span id="setMsg" class="mute small"></span></div>
+      </form>
+
+      <h3>Exclusions</h3>
+      <p class="mute small">Pairs who shouldn't draw each other, either way. Needs at least 4 people. Applies to draws made after you add it.</p>
+      <div class="two"><select id="exA" aria-label="First person"></select><select id="exB" aria-label="Second person"></select></div>
+      <button id="exAdd" class="ghost" style="margin-top:8px">Add exclusion</button>
+      <div id="exList"></div>
+    </section>
+
+    <section class="card">
+      <h2>Drawing</h2>
+      <p class="mute small" id="drawInfo"></p>
+      <div id="pairsBox" class="hide"><h3>Who drew whom</h3><div class="pairs" id="pairs"></div></div>
+      <div class="row" style="margin-top:14px"><button id="resetBtn" class="ghost">Reset draw</button><button id="delBtn" class="ghost">Delete this group</button></div>
+      <p id="drawMsg" class="small msg" role="status"></p>
+    </section>
+  </div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+let pw=ss.get('ss_admin')||'',groups=[],cur=new URLSearchParams(location.search).get('g')||'',G=null;
+const linkOf=id=>location.origin+'/g/'+id;
+
+async function api(path,method='GET',body){
+  const r=await fetch('/api/admin'+path,{method,headers:{'content-type':'application/json','x-admin':pw},body:body?JSON.stringify(body):undefined});
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401){pw='';ss.del('ss_admin');show(false);$('loginMsg').textContent=j.error||'Please sign in.'}
+  if(!r.ok)throw new Error(j.error||'Something went wrong.');
+  return j;
+}
+function show(on){$('login').classList.toggle('hide',on);$('dash').classList.toggle('hide',!on)}
+async function loadGroups(){
+  groups=await api('/groups');show(true);
+  if(!cur||!groups.some(g=>g.id===cur))cur=(groups[0]||{}).id||'';
+  $('groups').innerHTML=groups.map(g=>`<div class="${g.id===cur?'on':''}"><span><b>${esc(g.name)}</b> <span class="small mute">${g.joined}/${g.people} joined</span><br><span class="link">${esc(linkOf(g.id))}</span></span><span class="row" style="gap:6px">${g.id===cur?'<span class="small ok">Open</span>':`<button class="ghost x" data-open="${esc(g.id)}">Manage</button>`}<button class="ghost x" data-copy="${esc(linkOf(g.id))}">Copy link</button></span></div>`).join('')||'<p class="mute">No groups yet.</p>';
+  if(cur)await loadGroup();else $('gView').classList.add('hide');
+}
+function remindText(p){
+  const g=G.group,link=linkOf(g.id),s=`Hi ${p.name}! `;
+  if(!p.joined)return s+`You’re in our ${g.name}${g.budget?' (budget '+g.budget+')':''}. Open ${link}, tap your name, set a PIN and you’ll draw your person straight away.`;
+  if(!p.drawn)return s+`You haven’t drawn your Secret Santa name yet. Open ${link} and draw yours!`;
+  if(!p.gifts&&!p.interests)return s+`Please add a wishlist or some interests so your Secret Santa has ideas: ${link}`;
+  return '';
+}
+async function loadGroup(){
+  G=await api('/g/'+encodeURIComponent(cur));
+  const g=G.group,P=G.people,nm=id=>(P.find(p=>p.id===id)||{}).name||'(removed)';
+  $('gView').classList.remove('hide');
+  $('gTitle').textContent=g.name;$('gLink').textContent=linkOf(g.id);
+  $('prog').innerHTML=P.map(p=>{const r=remindText(p);return `<tr><td>${esc(p.name)}</td><td>${p.joined?'<span class="ok">✓</span>':'—'}</td><td>${p.gifts||p.interests?'<span class="ok">✓</span> '+p.gifts:'—'}</td><td>${p.drawn?'<span class="ok">✓</span>':'—'}</td><td><div class="row" style="gap:6px;justify-content:flex-end">${r?`<button class="ghost x" data-remind="${esc(p.id)}">Copy reminder</button>`:''}${p.joined?`<button class="ghost x" data-resetpin="${esc(p.id)}">Reset PIN</button>`:''}<button class="ghost x" data-rm="${esc(p.id)}">Remove</button></div></td></tr>`}).join('')||'<tr><td colspan="5" class="mute">No names yet. Add them below.</td></tr>';
+  const inv=`🎅 You're invited to ${g.name}!${g.budget?' Budget: '+g.budget+'.':''}${g.date?' Exchange on '+fmtDate(g.date)+'.':''}\nOpen ${linkOf(g.id)} , tap your name, set a 4-digit PIN and you’ll draw your person straight away. Then add your wishlist!`;
+  $('invite').value=inv;$('waInvite').href='https://wa.me/?text='+encodeURIComponent(inv);
+  const f={fName:'name',fBudget:'budget',fDate:'date',fNote:'note',fVis:'vis'};
+  for(const id in f)if(!$(id).dataset.dirty)$(id).value=g[f[id]]||(id==='fVis'?'all':'');
+  const opts='<option value="">Choose person</option>'+P.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  for(const id of ['exA','exB']){const v=$(id).value;$(id).innerHTML=opts;$(id).value=v}
+  $('exList').innerHTML=(g.exclusions||[]).map(x=>{const [a,b]=x.split('|');return `<div class="ex" style="margin-top:6px"><span>${esc(nm(a))} ✕ ${esc(nm(b))}</span><button class="ghost x" data-ex="${esc(x)}">Remove</button></div>`}).join('');
+  $('exAdd').disabled=P.length<4;
+  const drawn=P.filter(p=>p.drawn).length;
+  $('drawInfo').textContent=`${drawn} of ${P.length} have drawn. Everyone draws automatically the moment they join, so there’s nothing for you to start. `+(g.pastDate?'The exchange date has passed, so the full list is shown below.':`You’ll see who drew whom here from ${g.date?fmtDate(g.date):'the exchange date (set one above)'}. Reset only if you add or remove people after drawing has begun.`);
+  $('pairsBox').classList.toggle('hide',!G.pairs);
+  if(G.pairs)$('pairs').innerHTML=G.pairs.map(a=>`<div><b>${esc(nm(a.giver))}</b> → ${esc(nm(a.recipient))}</div>`).join('')||'<p class="mute small">Nobody has drawn yet.</p>';
+}
+const run=async(fn,msgEl)=>{try{await fn()}catch(e){msgEl.textContent=e.message}};
+async function copy(text,el){try{await navigator.clipboard.writeText(text);el.textContent='Copied!'}catch(e){$('invite').value=text;$('invite').select();el.textContent='Select the text above and copy it.'}setTimeout(()=>el.textContent='',3000)}
+function arm(btn,label){if(btn.dataset.arm==='1')return true;btn.dataset.arm='1';const t=btn.textContent;btn.textContent=label;setTimeout(()=>{if(btn.isConnected){btn.dataset.arm='';btn.textContent=t}},4000);return false}
+
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();pw=$('pw').value;$('loginMsg').textContent='';run(async()=>{await loadGroups();ss.set('ss_admin',pw);$('pw').value=''},$('loginMsg'))});
+$('newGroup').addEventListener('submit',e=>{e.preventDefault();const n=$('ngName').value.trim();if(!n)return;run(async()=>{const r=await api('/groups','POST',{name:n});$('ngName').value='';cur=r.id;await loadGroups();$('gMsg').textContent='Group created. Add names below.'},$('gMsg'))});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('addName').value.trim();if(!n)return;run(async()=>{await api('/g/'+cur+'/people','POST',{name:n});$('addName').value='';$('pMsg').textContent='';await loadGroup()},$('pMsg'))});
+$('setForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{await api('/g/'+cur,'PUT',{name:$('fName').value,budget:$('fBudget').value,date:$('fDate').value,note:$('fNote').value,vis:$('fVis').value,exclusions:G.group.exclusions});for(const id of ['fName','fBudget','fDate','fNote','fVis'])delete $(id).dataset.dirty;$('setMsg').textContent='Saved.';await loadGroups()},$('setMsg'))});
+for(const id of ['fName','fBudget','fDate','fNote','fVis'])$(id).addEventListener('input',()=>{$(id).dataset.dirty=1;$('setMsg').textContent=''});
+$('exAdd').addEventListener('click',()=>{const a=$('exA').value,b=$('exB').value;if(!a||!b||a===b){$('drawMsg').textContent='Pick two different people.';return}
+  const k=[a,b].sort().join('|'),ex=G.group.exclusions||[];if(ex.includes(k))return;run(async()=>{await api('/g/'+cur,'PUT',{exclusions:[...ex,k]});await loadGroup()},$('drawMsg'))});
+$('copyInvite').addEventListener('click',()=>copy($('invite').value,$('copyMsg')));
+$('resetBtn').addEventListener('click',e=>{if(!arm(e.target,'Tap again: clears everyone’s match'))return;run(async()=>{await api('/g/'+cur+'/reset','POST');$('drawMsg').textContent='Draw cleared. Everyone who has joined can draw again from their page.';await loadGroup()},$('drawMsg'))});
+$('delBtn').addEventListener('click',e=>{if(!arm(e.target,'Tap again to delete for good'))return;run(async()=>{await api('/g/'+cur+'/delete','POST');cur='';await loadGroups()},$('drawMsg'))});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.open){cur=d.open;history.replaceState(null,'','?g='+encodeURIComponent(cur));run(loadGroups,$('gMsg'))}
+  else if(d.copy)copy(d.copy,$('gMsg'));
+  else if(d.remind)copy(remindText(G.people.find(p=>p.id===d.remind)),$('pMsg'));
+  else if(d.resetpin){if(!arm(t,'Confirm?'))return;run(async()=>{await api('/g/'+cur+'/people/'+d.resetpin+'/resetpin','POST');$('pMsg').textContent='PIN cleared. They can tap their name and set a new one; their match stays the same.';await loadGroup()},$('pMsg'))}
+  else if(d.rm){if(!arm(t,'Confirm?'))return;run(async()=>{await api('/g/'+cur+'/people/'+d.rm+'/remove','POST');await loadGroup()},$('pMsg'))}
+  else if(d.ex){run(async()=>{await api('/g/'+cur,'PUT',{exclusions:(G.group.exclusions||[]).filter(x=>x!==d.ex)});await loadGroup()},$('drawMsg'))}
+});
+if(pw)run(loadGroups,$('loginMsg'));
+}
+</script>
+</body>
+</html>
